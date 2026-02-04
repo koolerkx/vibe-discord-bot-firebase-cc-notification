@@ -2,6 +2,7 @@
 # Sends notification to Discord via Firebase Cloud Function
 
 param(
+    [string]$EventType = "unknown",
     [Parameter(ValueFromPipeline = $true)]
     [string]$InputJson
 )
@@ -29,10 +30,29 @@ try {
     # Parse input JSON
     $data = $InputJson | ConvertFrom-Json
 
-    # Build request payload
+    # Determine notification type
+    # Priority: command parameter > JSON field > default "unknown"
+    $notificationType = if ($EventType -and $EventType -ne "unknown") {
+        $EventType
+    }
+    elseif ($data.notification_type) {
+        $data.notification_type
+    }
+    else {
+        "unknown"
+    }
+
+    # Set default message based on notification type
+    $defaultMessage = switch ($notificationType) {
+        "stop_event" { "Claude Code Stopped" }
+        "permission_prompt" { "Claude Code Permission Required" }
+        "idle_prompt" { "Claude Code Idle" }
+        default { "Claude Code Task Completed" }
+    }
+
     $payload = @{
-        notification_type = if ($data.notification_type) { $data.notification_type } else { "unknown" }
-        message           = if ($data.message) { $data.message } else { "Claude Code 任務完成" }
+        notification_type = $notificationType
+        message           = if ($data.message) { $data.message } else { $defaultMessage }
         session_id        = if ($data.session_id) { $data.session_id } else { "N/A" }
         project_path      = if ($data.cwd) { $data.cwd } else { "N/A" }
     } | ConvertTo-Json -Compress

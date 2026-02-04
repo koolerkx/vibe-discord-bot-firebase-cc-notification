@@ -23,7 +23,8 @@ interface DiscordWebhookPayload {
 // Request body format
 interface NotifyRequest {
   message?: string;
-  notification_type?: string; // "idle_prompt" | "permission_prompt"
+  // "idle_prompt" | "permission_prompt" | "stop_event"
+  notification_type?: string;
   session_id?: string;
   project_path?: string;
 }
@@ -68,6 +69,9 @@ export const notifyClaudeComplete = onRequest(
     if (notificationType === "permission_prompt") {
       embedColor = 0xf59e0b; // Orange
       embedTitle = "🔒 Claude Code 需要權限";
+    } else if (notificationType === "stop_event") {
+      embedColor = 0xef4444; // Red
+      embedTitle = "⏹️ Claude Code 已停止";
     }
 
     const discordPayload: DiscordWebhookPayload = {
